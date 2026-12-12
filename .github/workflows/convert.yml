@@ -1,0 +1,32 @@
+name: convert
+
+# Makes Instagram-ready JPEGs (ig/<date>/<name>.jpg) from what lands in inbox/. Posts nothing anywhere.
+on:
+  push:
+    paths: ["inbox/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: convert
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow
+      - run: python convert.py
+      - name: Save the JPEGs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ig 2>/dev/null || true
+          if git diff --cached --quiet; then echo "no change"; else git commit -m "ig: JPEGs for Instagram" && git pull --rebase -q && git push; fi
